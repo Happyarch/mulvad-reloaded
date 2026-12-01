@@ -22,6 +22,7 @@ members = [
   "mullvad-problem-report",
   "mullvad-relay-selector",
   "mullvad-release-android",
+  "mullvad-selective-launcher",
   "mullvad-setup",
   "mullvad-types",
   "mullvad-types/intersection-derive",

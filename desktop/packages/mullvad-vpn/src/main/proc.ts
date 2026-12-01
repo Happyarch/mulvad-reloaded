@@ -5,11 +5,11 @@ export function resolveBin(binaryName: string) {
 }
 
 function getBasePath(): string {
+  if (process.env.MULLVAD_PATH) {
+    return process.env.MULLVAD_PATH;
+  }
   if (process.env.NODE_ENV === 'development') {
-    return (
-      process.env.MULLVAD_PATH ||
-      path.resolve(path.join(import.meta.dirname, '../../../../target/debug'))
-    );
+    return path.resolve(path.join(import.meta.dirname, '../../../../target/debug'));
   } else {
     return process.resourcesPath;
   }

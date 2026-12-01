@@ -42,6 +42,7 @@ import {
 import { LogLevel } from './logging-types';
 import { RelaySelectorPartitions, RelaySelectorPredicate } from './relay-selector-rpc-types';
 import { RoutePath } from './routes';
+import { SelectiveRelay, SelectiveSettings } from './selective-settings';
 
 interface ILogEntry {
   level: LogLevel;
@@ -145,6 +146,11 @@ export const ipcSchema = {
     setHistory: send<IHistoryObject>(),
   },
   daemon: {
+    selectiveStatus: invoke<void, string | undefined>(),
+    selectiveSettings: invoke<void, SelectiveSettings>(),
+    addSelectiveRelay: invoke<SelectiveRelay, void>(),
+    removeSelectiveRelay: invoke<SelectiveRelay, void>(),
+    setSelectiveRotationInterval: invoke<number, void>(),
     isPerformingPostUpgrade: notifyRenderer<boolean>(),
     daemonAllowed: notifyRenderer<boolean>(),
     connected: notifyRenderer<void>(),

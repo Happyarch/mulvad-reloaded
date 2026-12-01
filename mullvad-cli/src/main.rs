@@ -1,5 +1,5 @@
 use anyhow::Result;
-use clap::Parser;
+use clap::{Parser, Subcommand, ValueEnum};
 
 mod cmds;
 mod format;
@@ -9,9 +9,26 @@ use crate::cmds::reset::SettingsKey;
 
 pub const BIN_NAME: &str = env!("CARGO_BIN_NAME");
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, ValueEnum)]
+enum Context {
+    #[default]
+    Standard,
+    Selective,
+}
+
 #[derive(Debug, Parser)]
 #[command(version = mullvad_version::VERSION, about, long_about = None)]
 #[command(propagate_version = true)]
+struct Options {
+    /// Select the VPN context
+    #[arg(long, global = true, value_enum, default_value_t)]
+    context: Context,
+
+    #[command(subcommand)]
+    command: Cli,
+}
+
+#[derive(Debug, Subcommand)]
 enum Cli {
     /// Control and display information about your Mullvad account
     #[clap(subcommand)]
@@ -169,7 +186,19 @@ async fn main() -> Result<()> {
     #[cfg(unix)]
     handle_sigpipe().unwrap();
 
-    match Cli::parse() {
+    let Options { context, command } = Options::parse();
+    if context == Context::Selective {
+        return match command {
+            Cli::Status { cmd, args } => status::handle_selective(cmd, args).await,
+            Cli::Relay(relay::Relay::Preferred(cmd)) => cmd.handle().await,
+            Cli::Relay(relay::Relay::RotationInterval(cmd)) => cmd.handle().await,
+            _ => anyhow::bail!(
+                "Selective VPN commands are unavailable until isolated networking is implemented"
+            ),
+        };
+    }
+
+    match command {
         Cli::Account(cmd) => cmd.handle().await,
         Cli::Connect { wait } => tunnel_state::connect(wait).await,
         Cli::Reconnect { wait } => tunnel_state::reconnect(wait).await,
@@ -204,7 +233,7 @@ async fn main() -> Result<()> {
 
             // FIXME: The shell completions include hidden commands (including "shell-completions")
             println!("Generating shell completions to {}", dir.display());
-            clap_complete::generate_to(shell, &mut Cli::command(), BIN_NAME, dir)
+            clap_complete::generate_to(shell, &mut Options::command(), BIN_NAME, dir)
                 .context("Failed to generate shell completions")?;
             Ok(())
         }
@@ -221,4 +250,24 @@ fn handle_sigpipe() -> Result<(), nix::errno::Errno> {
     // https://pubs.opengroup.org/onlinepubs/9699919799/functions/signal.html
     unsafe { signal(Signal::SIGPIPE, SigHandler::SigDfl) }?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Context, Options};
+    use clap::Parser;
+
+    #[test]
+    fn context_defaults_to_standard() {
+        let options = Options::try_parse_from(["mullvad", "connect"]).unwrap();
+        assert_eq!(options.context, Context::Standard);
+    }
+
+    #[test]
+    fn context_is_global_and_rejects_unknown_values() {
+        let options =
+            Options::try_parse_from(["mullvad", "status", "--context", "selective"]).unwrap();
+        assert_eq!(options.context, Context::Selective);
+        assert!(Options::try_parse_from(["mullvad", "--context", "other", "connect"]).is_err());
+    }
 }

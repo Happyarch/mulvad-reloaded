@@ -1,6 +1,10 @@
 import * as grpc from '@grpc/grpc-js';
 import { Empty } from 'google-protobuf/google/protobuf/empty_pb.js';
-import { BoolValue, StringValue } from 'google-protobuf/google/protobuf/wrappers_pb.js';
+import {
+  BoolValue,
+  StringValue,
+  UInt64Value,
+} from 'google-protobuf/google/protobuf/wrappers_pb.js';
 import { ManagementServiceClient } from 'management-interface/management-interface';
 import * as grpcTypes from 'management-interface/management-interface/grpc-types';
 
@@ -32,6 +36,7 @@ import {
   TunnelState,
   VoucherResponse,
 } from '../shared/daemon-rpc-types';
+import { SelectiveRelay, SelectiveSettings } from '../shared/selective-settings';
 import { ConnectionObserver, GrpcClient, noConnectionError } from './grpc-client';
 import {
   convertFromApiAccessMethodSetting,
@@ -353,6 +358,50 @@ export class DaemonRpc extends GrpcClient<ManagementServiceClient> {
 
   public async reconnectTunnel(): Promise<void> {
     await this.callEmpty(this.client.reconnectTunnel);
+  }
+
+  public async getSelectiveSettings(): Promise<SelectiveSettings> {
+    const response = await this.callEmpty<grpcTypes.SelectiveSettings>(
+      this.client.getSelectiveSettings,
+    );
+    return {
+      preferredRelays: response.getPreferredRelaysList().map((relay) => ({
+        countryCode: relay.getCountryCode(),
+        cityCode: relay.getCityCode(),
+        hostname: relay.getHostname(),
+      })),
+      rotationIntervalSeconds: response.getRotationIntervalSeconds(),
+    };
+  }
+
+  public async updateSelectiveRelay(relay: SelectiveRelay, add: boolean): Promise<void> {
+    const request = new grpcTypes.SelectiveRelayId();
+    request.setCountryCode(relay.countryCode);
+    request.setCityCode(relay.cityCode);
+    request.setHostname(relay.hostname);
+    await this.call<grpcTypes.SelectiveRelayId, Empty>(
+      add ? this.client.addSelectivePreferredRelay : this.client.removeSelectivePreferredRelay,
+      request,
+    );
+  }
+
+  public async setSelectiveRotationInterval(seconds: number): Promise<void> {
+    const request = new UInt64Value();
+    request.setValue(seconds);
+    await this.call<UInt64Value, Empty>(this.client.setSelectiveRotationInterval, request);
+  }
+
+  public async getSelectiveStatus(): Promise<string | undefined> {
+    const request = new grpcTypes.ContextRequest();
+    request.setContext(grpcTypes.ContextId.CONTEXT_ID_SELECTIVE);
+    const status = await this.call<grpcTypes.ContextRequest, grpcTypes.ContextStatus>(
+      this.client.getContextStatus,
+      request,
+    );
+    if (status.getContext() !== grpcTypes.ContextId.CONTEXT_ID_SELECTIVE) {
+      throw new Error('Unexpected context in status response');
+    }
+    return status.hasUnavailableReason() ? status.getUnavailableReason() : undefined;
   }
 
   public async getState(): Promise<TunnelState> {

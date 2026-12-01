@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Mullvad VPN Reloaded
+Exec=mullvad-vpn %U
+Terminal=false
+Type=Application
+Icon=mullvad-vpn
+StartupWMClass=Mullvad VPN Reloaded
+Comment=Downstream Mullvad VPN client
+Categories=Network;

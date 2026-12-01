@@ -24,6 +24,7 @@ mod relay_selector;
 #[cfg(not(target_os = "android"))]
 pub mod rpc_uniqueness_check;
 pub mod runtime;
+pub mod selective_settings;
 pub mod settings;
 pub mod shutdown;
 mod target_state;
@@ -245,6 +246,13 @@ pub enum DaemonCommand {
     Reconnect(oneshot::Sender<bool>),
     /// Request the current state.
     GetState(oneshot::Sender<TunnelState>),
+    GetSelectiveSettings(
+        ResponseTx<selective_settings::SelectiveSettings, selective_settings::Error>,
+    ),
+    UpdateSelectiveSettings(
+        ResponseTx<(), selective_settings::Error>,
+        selective_settings::Update,
+    ),
     CreateNewAccount(ResponseTx<String, Error>),
     /// Request the metadata for an account.
     GetAccountData(
@@ -681,6 +689,7 @@ pub struct Daemon {
     management_interface: ManagementInterfaceServer,
     migration_complete: migrations::MigrationComplete,
     settings: SettingsPersister,
+    selective_settings_path: PathBuf,
     account_history: account_history::AccountHistory,
     device_checker: device::TunnelStateChangeHandler,
     account_manager: device::AccountManagerHandle,
@@ -1069,6 +1078,7 @@ impl Daemon {
             management_interface,
             migration_complete,
             settings,
+            selective_settings_path: config.settings_dir.join("selective-settings.json"),
             account_history,
             device_checker: device::TunnelStateChangeHandler::new(account_manager.clone()),
             account_manager,
@@ -1512,6 +1522,19 @@ impl Daemon {
             SetTargetState(tx, state) => self.on_set_target_state(tx, state).await,
             Reconnect(tx) => self.on_reconnect(tx),
             GetState(tx) => self.on_get_state(tx),
+            GetSelectiveSettings(tx) => {
+                let result = selective_settings::load(&self.selective_settings_path).await;
+                Self::oneshot_send(tx, result, "selective settings response");
+            }
+            UpdateSelectiveSettings(tx, update) => {
+                let result = selective_settings::update(
+                    &self.selective_settings_path,
+                    update,
+                    &self.relay_selector.get_relays(),
+                )
+                .await;
+                Self::oneshot_send(tx, result, "selective settings update response");
+            }
             CreateNewAccount(tx) => self.on_create_new_account(tx),
             GetAccountData(tx, account_number) => self.on_get_account_data(tx, account_number),
             GetWwwAuthToken(tx) => self.on_get_www_auth_token(tx).await,
@@ -2241,6 +2264,13 @@ impl Daemon {
         if let Err(e) = self.settings.reset(SettingsKeyList::default()).await {
             log::error!("Failed to reset settings: {}", e);
             last_error = Some("Failed to reset settings");
+        }
+
+        if let Err(error) = tokio::fs::remove_file(&self.selective_settings_path).await
+            && error.kind() != std::io::ErrorKind::NotFound
+        {
+            log::error!("Failed to clear selective settings: {error}");
+            last_error = Some("Failed to clear selective settings");
         }
 
         // Shut the daemon down.

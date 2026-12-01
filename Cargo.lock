@@ -3557,6 +3557,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mullvad-selective-launcher"
+version = "0.0.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "mullvad-setup"
 version = "0.0.0"
 dependencies = [

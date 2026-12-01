@@ -38,6 +38,7 @@ function main() {
 
     # The placeholder is used as the initial tray icon on Linux
     generate_placeholder "lock-placeholder"
+    generate_dual_shields
 
     for frame in {1..9}; do
         generate "lock-$frame" "lock-$frame"
@@ -47,6 +48,18 @@ function main() {
     generate lock-10 lock-10_mono
 
     rmdir "$TMP_DIR"
+}
+
+function generate_dual_shields() {
+    local -A colors=([green]='#42c675' [red]='#ed5252' [yellow]='#f6c650')
+    local standard selective
+    for standard in green red yellow; do
+        for selective in green red yellow; do
+            sed -e "s/#000001/${colors[$standard]}/g" -e "s/#000002/${colors[$selective]}/g" \
+                "$SVG_DIR/dual-shield.svg" \
+                | rsvg-convert -w 48 -h 48 -o "$LINUX_DIR/shield-$standard-$selective.png"
+        done
+    done
 }
 
 # Generates the placeholder icon is an empty icon which is used as the initial icon on Linux

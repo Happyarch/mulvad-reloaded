@@ -1,0 +1,9 @@
+#!/bin/sh
+set -eu
+umask 022
+marker=/run/mullvad-reloaded/host-netns
+temporary=$(mktemp "$marker.XXXXXX")
+trap 'rm -f -- "$temporary"' EXIT
+stat -Lc '%d:%i' /proc/self/ns/net > "$temporary"
+chmod 0644 "$temporary"
+mv -fT -- "$temporary" "$marker"

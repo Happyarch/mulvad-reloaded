@@ -41,6 +41,98 @@ pub enum Relay {
     /// Override options for individual relays/servers
     #[clap(subcommand)]
     Override(OverrideCommands),
+
+    /// Manage the Selective VPN preferred relay pool
+    #[clap(subcommand)]
+    Preferred(PreferredCommands),
+
+    /// View or set the Selective VPN rotation interval in seconds
+    #[clap(subcommand)]
+    RotationInterval(RotationIntervalCommands),
+}
+
+#[derive(Subcommand, Debug)]
+pub enum PreferredCommands {
+    /// List preferred relays
+    List,
+    /// Add a relay using country code, city code, and hostname
+    Add {
+        country: String,
+        city: String,
+        hostname: String,
+    },
+    /// Remove a relay using country code, city code, and hostname
+    Remove {
+        country: String,
+        city: String,
+        hostname: String,
+    },
+}
+
+#[derive(Subcommand, Debug)]
+pub enum RotationIntervalCommands {
+    /// Show the interval in seconds
+    Get,
+    /// Set the interval in seconds
+    Set { seconds: u64 },
+}
+
+impl PreferredCommands {
+    pub async fn handle(self) -> Result<()> {
+        use mullvad_management_interface::types::SelectiveRelayId;
+        let mut rpc = MullvadProxyClient::new().await?;
+        match self {
+            Self::List => {
+                for relay in rpc.get_selective_settings().await?.preferred_relays {
+                    println!(
+                        "{} {} {}",
+                        relay.country_code, relay.city_code, relay.hostname
+                    );
+                }
+            }
+            Self::Add {
+                country,
+                city,
+                hostname,
+            } => {
+                rpc.add_selective_preferred_relay(SelectiveRelayId {
+                    country_code: country,
+                    city_code: city,
+                    hostname,
+                })
+                .await?;
+            }
+            Self::Remove {
+                country,
+                city,
+                hostname,
+            } => {
+                rpc.remove_selective_preferred_relay(SelectiveRelayId {
+                    country_code: country,
+                    city_code: city,
+                    hostname,
+                })
+                .await?;
+            }
+        }
+        Ok(())
+    }
+}
+
+impl RotationIntervalCommands {
+    pub async fn handle(self) -> Result<()> {
+        let mut rpc = MullvadProxyClient::new().await?;
+        match self {
+            Self::Get => println!(
+                "{}",
+                rpc.get_selective_settings()
+                    .await?
+                    .rotation_interval_seconds
+            ),
+            Self::Set { seconds } => rpc.set_selective_rotation_interval(seconds).await?,
+        }
+        Ok(())
+    }
 }
 
 #[derive(Subcommand, Debug, Clone)]
@@ -208,6 +300,9 @@ impl Relay {
             Relay::Update => Self::update().await,
             Relay::Set(subcmd) => Self::set(subcmd).await,
             Relay::Override(subcmd) => Self::r#override(subcmd).await,
+            Relay::Preferred(_) | Relay::RotationInterval(_) => {
+                bail!("This command requires --context selective")
+            }
         }
     }
 

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Browser Selective VPN
+Exec=browser-vpn %u
+Terminal=false
+Type=Application
+Icon=web-browser
+Comment=Separate private browser profile using Selective VPN
+Categories=Network;WebBrowser;

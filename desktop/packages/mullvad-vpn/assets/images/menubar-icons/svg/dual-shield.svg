@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <defs>
+    <clipPath id="shield">
+      <path d="M12 1 22 4.5v6.7c0 5.5-4.2 9.6-10 11.8C6.2 20.8 2 16.7 2 11.2V4.5z"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#shield)">
+    <path fill="#000001" d="M0 0h12v24H0z"/>
+    <path fill="#000002" d="M12 0h12v24H12z"/>
+  </g>
+  <path d="M12 1 22 4.5v6.7c0 5.5-4.2 9.6-10 11.8C6.2 20.8 2 16.7 2 11.2V4.5z"
+    fill="none" stroke="#16283d" stroke-width="1.4"/>
+  <path d="M12 2v19" stroke="#16283d" stroke-width="1"/>
+</svg>

@@ -287,3 +287,116 @@ See the [split tunneling documentation](split-tunneling.md).
 [`SCDynamicStore`]: https://developer.apple.com/documentation/systemconfiguration/scdynamicstore-gb2
 [`ConnectivityManager`]: https://developer.android.com/reference/android/net/ConnectivityManager
 [`NWPathMonitor`]: https://developer.apple.com/documentation/network/nwpathmonitor
+
+## Downstream dual-context development
+
+The downstream branch starts at Mullvad VPN desktop release `2026.6`,
+`c1d8b33dc849d90e639d85f24daf47b39e21956a`. The `upstream` remote points to
+the original repository. The specification is maintained at the repository root.
+The Selective context is visible in the client but unavailable for connections and launches.
+The network experiments run separately from the daemon.
+
+On Linux, the desktop Selective tab and the CLI can save a preferred relay pool and
+rotation interval. The daemon stores these preferences separately from Standard in
+`selective-settings.json`. The interval defaults to 86,400 seconds. Relay membership
+uses a country code, city code and hostname from the existing inventory.
+
+```sh
+mullvad --context selective status
+mullvad --context selective relay preferred list
+mullvad --context selective relay preferred add al tia al-tia-wg-001
+mullvad --context selective relay rotation-interval set 86400
+```
+
+### Resource ownership audit and integration order
+
+| Source | Current ownership | Required change |
+| --- | --- | --- |
+| `mullvad-daemon/src/lib.rs`, `device/mod.rs` | One tunnel state machine, desired state, parameters generator and device cache | Keep the Standard path and storage intact. Put Selective desired state, retry generation, tunnel parameters and a separately registered device in a second controller. Coordinate shared logout from the daemon. |
+| `mullvad-management-interface/proto/management_interface.proto` | Original tunnel methods and events address Standard. `GetContextStatus` identifies the requested context. | Add Selective lifecycle operations and tagged events as the controller becomes operational. Use authoritative snapshots after reconnect. |
+| `talpid-core/src/firewall/linux.rs`, `talpid-routing/src/unix/linux.rs` | One host `inet mullvad` nftables table. Route initialization clears rules for the configured IDs. The baseline uses `0x6d6f6c65` for both the Standard tunnel mark and table ID. | Keep one host policy owner. Allocate an independent Selective transport identity and authorize it by socket mark, protocol, destination and egress path. Keep main-table and exit-node route interactions explicit. Give the Selective payload namespace independent filtering and routing. |
+| `talpid-dns/src/linux/mod.rs` | Host resolver selection and cleanup through systemd-resolved, NetworkManager, resolvconf or the resolver file | Add a Selective resolver with isolated mount and NSS behavior. Do not invoke host DNS cleanup from this context. |
+| `talpid-wireguard/src/wireguard_kernel/netlink_tunnel.rs` | Kernel interface creation, configuration and teardown through namespace-bound netlink handles, with an upstream fixed name | Create the interface in the uplink namespace and move it into the persistent Selective namespace. Use a payload namespace handle for subsequent configuration and teardown. |
+| `talpid-wireguard/src/gotatun/mod.rs`, `obfuscation.rs`, `talpid-tunnel-config-client/src/lib.rs` | Linux TUN comes from the local `TunProvider`. GotaTun binds its encrypted UDP transport through a socket factory. Obfuscators and ephemeral peer negotiation open additional sockets. | Create the TUN and payload-bound probe/negotiation sockets on a dedicated namespace worker. Keep encrypted transport and obfuscator sockets on the uplink path. Exercise DAITA, multihop, reconfiguration and every supported obfuscator before enabling selection. |
+| `mullvad-relay-selector`, `mullvad-daemon/src/tunnel.rs` | Shared relay inventory and existing feature compatibility checks | Intersect preferred membership with existing eligibility checks. Treat an empty intersection as a configuration error. Verify rotation with an independent tunnel-bound exit IP check. |
+| `mullvad-selective-launcher`, `dist-assets/linux` | Launcher validates application identity and routing flags. Upstream service files start a single daemon. | Authenticate launcher peer credentials, verify namespace identity after daemon restart, and enter isolation before exec. Wire the launcher and worker into single-daemon packaging after isolation and rollback tests. |
+
+Tailscale also needs a host policy change. Existing LAN rules match address prefixes,
+and the firewall evaluates DNS separately. A tailnet payload exception needs a verified
+Tailscale TUN interface and a valid effective route. Kernel route reconciliation must
+remove the exception on interface loss and reject default or ambiguous routes.
+Test Tailscale's own encrypted transport and DNS handling independently of payload
+rules. A generic CGNAT prefix or public transport exception would allow unintended
+traffic during lockdown.
+
+### Threat model and release gates
+
+The intended boundary protects trusted applications and descendants against accidental
+network exposure. It spans the application namespace, host route rules, resolver,
+launch credentials, inherited file descriptors, and host IPC such as Unix path
+sockets, D-Bus or browser remoting. Test compromised or stale namespace handles,
+helper input from untrusted local users, peer credential ambiguity, and application
+execution during namespace recovery. Target executables run with the invoking user's
+ordinary privileges. Root and intentional execution outside the managed launcher
+are outside this boundary.
+
+The kernel dataplane should remain blocked if startup, shutdown or reconnect fails.
+An absent tunnel, invalid route or expired device must keep the managed namespace
+isolated. Standard firewall policy changes must not loosen Selective policy or
+let ordinary traffic use Selective transport privileges. Treat transport, DNS,
+process inheritance, and recovery as separate test requirements. Record packet
+captures and review changed privileged code before enabling a release.
+
+### Reproducing the isolated tests
+
+Cargo build outputs need a path without spaces because the upstream jemalloc build
+runs Autoconf. For example:
+
+```sh
+export CARGO_TARGET_DIR=/tmp/mullvad-reloaded-cargo-target
+cargo check --locked -p mullvad-daemon -p mullvad-cli
+cargo build --locked -p mullvad-daemon -p mullvad-cli -p mullvad-selective-launcher
+```
+
+On x86-64 Arch Linux, `test/scripts/selective/run-arch-vm.sh` starts QEMU in software
+emulation with a locally installed kernel, a temporary initramfs and no virtual NIC.
+It uses host command-line programs and the standard Python library to create the
+guest. Supply the matching installed kernel release, and pass a local `wg` executable
+from wireguard-tools for the topology test. The guest simulates an uplink over a veth
+pair and uses its own ephemeral WireGuard keys. The topology test checks marked
+uplink routing, payload delivery, selective link down/up, and rejection of unmarked
+direct relay traffic under a simulated lockdown rule.
+
+```sh
+runner=test/scripts/selective/run-arch-vm.sh
+kernel=7.3.6-arch1-2
+"$runner" "$kernel" test/scripts/selective/empty_namespace.py
+"$runner" "$kernel" test/scripts/selective/kernel_wireguard_topology.py "$(command -v wg)"
+cargo build --locked -p talpid-wireguard --example gotatun_namespace_lab
+helper="$CARGO_TARGET_DIR/debug/examples/gotatun_namespace_lab"
+"$runner" "$kernel" test/scripts/selective/kernel_wireguard_topology.py "$(command -v wg)" "$helper" \
+    -- --gotatun /usr/bin/gotatun_namespace_lab
+```
+
+For the context RPC smoke test, pass the built `mullvad` and `mullvad-daemon` executables
+and a resource directory containing `dist-assets/ca.crt` and
+`dist-assets/relays/relays.json` at its root. The test uses disposable settings and a
+private management socket. `context_ipc.sh` checks existing Standard status,
+rejected Selective connection requests, and Selective preference persistence across
+daemon restart.
+
+The loopback-only test covers IPv4 and IPv6 TCP and UDP route failures. The
+parallel transport test covers IPv4 data paths with either kernel WireGuard or a
+GotaTun single-hop Selective peer. Product acceptance still requires daemon and
+launcher integration, full dual-stack tests, DAITA, multihop, obfuscation, DNS,
+crash recovery, Tailscale and privileged code review. Live host networking is
+outside these experiments.
+
+### Upstream sync
+
+Fetch the next selected desktop release from `upstream` and verify its tag and commit.
+Prepare a separate branch from that release, update its pinned submodules, and apply
+the downstream changes. Regenerate Rust and desktop IPC bindings from the updated
+Protobuf schema. Recheck the firewall, routing, socket factories, DNS and settings
+ownership before running the Rust, desktop and isolated guest tests. Preserve upstream
+licenses and notices. Record the release commit and any change to the security boundary.

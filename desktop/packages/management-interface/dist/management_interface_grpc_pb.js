@@ -74,6 +74,17 @@ function deserialize_google_protobuf_UInt32Value(buffer_arg) {
   return google_protobuf_wrappers_pb.UInt32Value.deserializeBinary(new Uint8Array(buffer_arg));
 }
 
+function serialize_google_protobuf_UInt64Value(arg) {
+  if (!(arg instanceof google_protobuf_wrappers_pb.UInt64Value)) {
+    throw new Error('Expected argument of type google.protobuf.UInt64Value');
+  }
+  return Buffer.from(arg.serializeBinary());
+}
+
+function deserialize_google_protobuf_UInt64Value(buffer_arg) {
+  return google_protobuf_wrappers_pb.UInt64Value.deserializeBinary(new Uint8Array(buffer_arg));
+}
+
 function serialize_mullvad_daemon_management_interface_AccessMethodSetting(arg) {
   if (!(arg instanceof management_interface_pb.AccessMethodSetting)) {
     throw new Error('Expected argument of type mullvad_daemon.management_interface.AccessMethodSetting');
@@ -149,6 +160,28 @@ function serialize_mullvad_daemon_management_interface_BridgeList(arg) {
 
 function deserialize_mullvad_daemon_management_interface_BridgeList(buffer_arg) {
   return management_interface_pb.BridgeList.deserializeBinary(new Uint8Array(buffer_arg));
+}
+
+function serialize_mullvad_daemon_management_interface_ContextRequest(arg) {
+  if (!(arg instanceof management_interface_pb.ContextRequest)) {
+    throw new Error('Expected argument of type mullvad_daemon.management_interface.ContextRequest');
+  }
+  return Buffer.from(arg.serializeBinary());
+}
+
+function deserialize_mullvad_daemon_management_interface_ContextRequest(buffer_arg) {
+  return management_interface_pb.ContextRequest.deserializeBinary(new Uint8Array(buffer_arg));
+}
+
+function serialize_mullvad_daemon_management_interface_ContextStatus(arg) {
+  if (!(arg instanceof management_interface_pb.ContextStatus)) {
+    throw new Error('Expected argument of type mullvad_daemon.management_interface.ContextStatus');
+  }
+  return Buffer.from(arg.serializeBinary());
+}
+
+function deserialize_mullvad_daemon_management_interface_ContextStatus(buffer_arg) {
+  return management_interface_pb.ContextStatus.deserializeBinary(new Uint8Array(buffer_arg));
 }
 
 function serialize_mullvad_daemon_management_interface_CustomList(arg) {
@@ -426,6 +459,28 @@ function deserialize_mullvad_daemon_management_interface_Seed(buffer_arg) {
   return management_interface_pb.Seed.deserializeBinary(new Uint8Array(buffer_arg));
 }
 
+function serialize_mullvad_daemon_management_interface_SelectiveRelayId(arg) {
+  if (!(arg instanceof management_interface_pb.SelectiveRelayId)) {
+    throw new Error('Expected argument of type mullvad_daemon.management_interface.SelectiveRelayId');
+  }
+  return Buffer.from(arg.serializeBinary());
+}
+
+function deserialize_mullvad_daemon_management_interface_SelectiveRelayId(buffer_arg) {
+  return management_interface_pb.SelectiveRelayId.deserializeBinary(new Uint8Array(buffer_arg));
+}
+
+function serialize_mullvad_daemon_management_interface_SelectiveSettings(arg) {
+  if (!(arg instanceof management_interface_pb.SelectiveSettings)) {
+    throw new Error('Expected argument of type mullvad_daemon.management_interface.SelectiveSettings');
+  }
+  return Buffer.from(arg.serializeBinary());
+}
+
+function deserialize_mullvad_daemon_management_interface_SelectiveSettings(buffer_arg) {
+  return management_interface_pb.SelectiveSettings.deserializeBinary(new Uint8Array(buffer_arg));
+}
+
 function serialize_mullvad_daemon_management_interface_Settings(arg) {
   if (!(arg instanceof management_interface_pb.Settings)) {
     throw new Error('Expected argument of type mullvad_daemon.management_interface.Settings');
@@ -549,6 +604,62 @@ connectTunnel: {
     requestDeserialize: deserialize_google_protobuf_Empty,
     responseSerialize: serialize_mullvad_daemon_management_interface_TunnelState,
     responseDeserialize: deserialize_mullvad_daemon_management_interface_TunnelState,
+  },
+  // Context-aware status. Existing tunnel RPCs continue to address Standard.
+getContextStatus: {
+    path: '/mullvad_daemon.management_interface.ManagementService/GetContextStatus',
+    requestStream: false,
+    responseStream: false,
+    requestType: management_interface_pb.ContextRequest,
+    responseType: management_interface_pb.ContextStatus,
+    requestSerialize: serialize_mullvad_daemon_management_interface_ContextRequest,
+    requestDeserialize: deserialize_mullvad_daemon_management_interface_ContextRequest,
+    responseSerialize: serialize_mullvad_daemon_management_interface_ContextStatus,
+    responseDeserialize: deserialize_mullvad_daemon_management_interface_ContextStatus,
+  },
+  getSelectiveSettings: {
+    path: '/mullvad_daemon.management_interface.ManagementService/GetSelectiveSettings',
+    requestStream: false,
+    responseStream: false,
+    requestType: google_protobuf_empty_pb.Empty,
+    responseType: management_interface_pb.SelectiveSettings,
+    requestSerialize: serialize_google_protobuf_Empty,
+    requestDeserialize: deserialize_google_protobuf_Empty,
+    responseSerialize: serialize_mullvad_daemon_management_interface_SelectiveSettings,
+    responseDeserialize: deserialize_mullvad_daemon_management_interface_SelectiveSettings,
+  },
+  addSelectivePreferredRelay: {
+    path: '/mullvad_daemon.management_interface.ManagementService/AddSelectivePreferredRelay',
+    requestStream: false,
+    responseStream: false,
+    requestType: management_interface_pb.SelectiveRelayId,
+    responseType: google_protobuf_empty_pb.Empty,
+    requestSerialize: serialize_mullvad_daemon_management_interface_SelectiveRelayId,
+    requestDeserialize: deserialize_mullvad_daemon_management_interface_SelectiveRelayId,
+    responseSerialize: serialize_google_protobuf_Empty,
+    responseDeserialize: deserialize_google_protobuf_Empty,
+  },
+  removeSelectivePreferredRelay: {
+    path: '/mullvad_daemon.management_interface.ManagementService/RemoveSelectivePreferredRelay',
+    requestStream: false,
+    responseStream: false,
+    requestType: management_interface_pb.SelectiveRelayId,
+    responseType: google_protobuf_empty_pb.Empty,
+    requestSerialize: serialize_mullvad_daemon_management_interface_SelectiveRelayId,
+    requestDeserialize: deserialize_mullvad_daemon_management_interface_SelectiveRelayId,
+    responseSerialize: serialize_google_protobuf_Empty,
+    responseDeserialize: deserialize_google_protobuf_Empty,
+  },
+  setSelectiveRotationInterval: {
+    path: '/mullvad_daemon.management_interface.ManagementService/SetSelectiveRotationInterval',
+    requestStream: false,
+    responseStream: false,
+    requestType: google_protobuf_wrappers_pb.UInt64Value,
+    responseType: google_protobuf_empty_pb.Empty,
+    requestSerialize: serialize_google_protobuf_UInt64Value,
+    requestDeserialize: deserialize_google_protobuf_UInt64Value,
+    responseSerialize: serialize_google_protobuf_Empty,
+    responseDeserialize: deserialize_google_protobuf_Empty,
   },
   // Control the daemon and receive events
 eventsListen: {

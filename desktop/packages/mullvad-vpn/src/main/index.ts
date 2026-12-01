@@ -734,6 +734,7 @@ class ApplicationMain
     }
 
     this.tunnelState.resetFallback();
+    this.userInterface?.setStandardTrayStateKnown(false);
 
     if (wasConnected) {
       // update the tray icon to indicate that the computer is not secure anymore
@@ -828,6 +829,7 @@ class ApplicationMain
   }
 
   private handleNewTunnelState(newState: TunnelState) {
+    this.userInterface?.setStandardTrayStateKnown(true);
     this.tunnelState.handleNewTunnelState(newState);
     if (
       newState.state === 'error' &&
@@ -875,6 +877,18 @@ class ApplicationMain
       isMacOs13OrNewer: isMacOs13OrNewer(),
       shadowsocksCiphers: this.shadowsocksCiphers,
     }));
+
+    IpcMainEventChannel.daemon.handleSelectiveStatus(() => this.daemonRpc.getSelectiveStatus());
+    IpcMainEventChannel.daemon.handleSelectiveSettings(() => this.daemonRpc.getSelectiveSettings());
+    IpcMainEventChannel.daemon.handleAddSelectiveRelay((relay) =>
+      this.daemonRpc.updateSelectiveRelay(relay, true),
+    );
+    IpcMainEventChannel.daemon.handleRemoveSelectiveRelay((relay) =>
+      this.daemonRpc.updateSelectiveRelay(relay, false),
+    );
+    IpcMainEventChannel.daemon.handleSetSelectiveRotationInterval((seconds) =>
+      this.daemonRpc.setSelectiveRotationInterval(seconds),
+    );
 
     IpcMainEventChannel.map.handleGetData(async () => {
       const readGeoFile = async (fileName: string) => {

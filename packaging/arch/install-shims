@@ -1,0 +1,94 @@
+#!/bin/sh
+set -eu
+if [ "$(id -u)" -eq 0 ]; then
+    echo 'Run this command as the user who will launch the shims.' >&2
+    exit 1
+fi
+
+bin_dir=$HOME/.local/bin
+data_home=${XDG_DATA_HOME:-"$HOME/.local/share"}
+case "$data_home" in
+    /*) ;;
+    *) data_home=$HOME/.local/share ;;
+esac
+data_dir=$data_home/mullvad-reloaded
+targets=$data_dir/targets
+local_launcher=$data_dir/libexec/mullvad-selective-launcher
+launcher=/usr/bin/mullvad-selective-launcher
+allow_no_vpn=false
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        --allow-no-vpn) allow_no_vpn=true; shift ;;
+        --launcher) launcher=${2:?missing launcher path}; shift 2 ;;
+        --) shift; break ;;
+        -*) echo "Unknown option: $1" >&2; exit 1 ;;
+        *) break ;;
+    esac
+done
+if [ "$#" -eq 0 ]; then
+    echo 'Usage: mullvad-install-shims [--allow-no-vpn] [--launcher PATH] NAME...' >&2
+    exit 1
+fi
+case "$launcher" in
+    /*) ;;
+    *) echo 'The launcher path must be absolute.' >&2; exit 1 ;;
+esac
+if [ ! -x "$launcher" ]; then
+    echo "Missing launcher at $launcher." >&2
+    exit 1
+fi
+install -dm700 -- "$targets"
+if [ "$allow_no_vpn" = true ]; then
+    install -dm700 -- "$data_dir/allow-no-vpn"
+fi
+
+is_installed_shim() {
+    [ -L "$1" ] && [ -x "$2" ] || return 1
+    current=$(readlink -- "$1")
+    [ "$current" = "$launcher" ] ||
+        [ "$current" = "$local_launcher" ] ||
+        [ "$current" = /usr/bin/mullvad-selective-launcher ]
+}
+
+# Validate all inputs before moving any entry.
+for name do
+    case "$name" in
+        ''|.*|*/*|*[!a-zA-Z0-9_.-]*|browser-vpn|mullvad-selective-launcher)
+            echo "Invalid shim name: $name" >&2
+            exit 1
+            ;;
+    esac
+    shim=$bin_dir/$name
+    if is_installed_shim "$shim" "$targets/$name"; then
+        continue
+    fi
+    if [ ! -f "$shim" ] || [ ! -x "$shim" ] || [ -e "$targets/$name" ] || [ -L "$targets/$name" ]; then
+        echo "Expected an executable at $shim and a vacant target at $targets/$name." >&2
+        exit 1
+    fi
+    if [ -L "$shim" ]; then
+        case "$(readlink -- "$shim")" in
+            /*) ;;
+            *) echo "Cannot relocate the relative symlink $shim." >&2; exit 1 ;;
+        esac
+    fi
+done
+
+for name do
+    shim=$bin_dir/$name
+    if [ "$allow_no_vpn" = true ]; then
+        touch -- "$data_dir/allow-no-vpn/$name"
+    fi
+    if is_installed_shim "$shim" "$targets/$name"; then
+        if [ "$current" != "$launcher" ]; then
+            ln -sfnT -- "$launcher" "$shim"
+        fi
+        continue
+    fi
+    mv -T --update=none-fail -- "$shim" "$targets/$name"
+    if ! ln -sT -- "$launcher" "$shim"; then
+        mv -T --update=none-fail -- "$targets/$name" "$shim"
+        exit 1
+    fi
+    printf 'Installed %s, original saved at %s\n' "$shim" "$targets/$name"
+done

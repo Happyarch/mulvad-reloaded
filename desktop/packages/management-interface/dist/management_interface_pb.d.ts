@@ -564,6 +564,121 @@ export namespace ErrorState {
 
 }
 
+export class SelectiveRelayId extends jspb.Message {
+    getCountryCode(): string;
+    setCountryCode(value: string): SelectiveRelayId;
+    getCityCode(): string;
+    setCityCode(value: string): SelectiveRelayId;
+    getHostname(): string;
+    setHostname(value: string): SelectiveRelayId;
+
+    serializeBinary(): Uint8Array;
+    toObject(includeInstance?: boolean): SelectiveRelayId.AsObject;
+    static toObject(includeInstance: boolean, msg: SelectiveRelayId): SelectiveRelayId.AsObject;
+    static extensions: {[key: number]: jspb.ExtensionFieldInfo<jspb.Message>};
+    static extensionsBinary: {[key: number]: jspb.ExtensionFieldBinaryInfo<jspb.Message>};
+    static serializeBinaryToWriter(message: SelectiveRelayId, writer: jspb.BinaryWriter): void;
+    static deserializeBinary(bytes: Uint8Array): SelectiveRelayId;
+    static deserializeBinaryFromReader(message: SelectiveRelayId, reader: jspb.BinaryReader): SelectiveRelayId;
+}
+
+export namespace SelectiveRelayId {
+    export type AsObject = {
+        countryCode: string,
+        cityCode: string,
+        hostname: string,
+    }
+}
+
+export class SelectiveSettings extends jspb.Message {
+    getSchemaVersion(): number;
+    setSchemaVersion(value: number): SelectiveSettings;
+    clearPreferredRelaysList(): void;
+    getPreferredRelaysList(): Array<SelectiveRelayId>;
+    setPreferredRelaysList(value: Array<SelectiveRelayId>): SelectiveSettings;
+    addPreferredRelays(value?: SelectiveRelayId, index?: number): SelectiveRelayId;
+    getRotationIntervalSeconds(): number;
+    setRotationIntervalSeconds(value: number): SelectiveSettings;
+
+    serializeBinary(): Uint8Array;
+    toObject(includeInstance?: boolean): SelectiveSettings.AsObject;
+    static toObject(includeInstance: boolean, msg: SelectiveSettings): SelectiveSettings.AsObject;
+    static extensions: {[key: number]: jspb.ExtensionFieldInfo<jspb.Message>};
+    static extensionsBinary: {[key: number]: jspb.ExtensionFieldBinaryInfo<jspb.Message>};
+    static serializeBinaryToWriter(message: SelectiveSettings, writer: jspb.BinaryWriter): void;
+    static deserializeBinary(bytes: Uint8Array): SelectiveSettings;
+    static deserializeBinaryFromReader(message: SelectiveSettings, reader: jspb.BinaryReader): SelectiveSettings;
+}
+
+export namespace SelectiveSettings {
+    export type AsObject = {
+        schemaVersion: number,
+        preferredRelaysList: Array<SelectiveRelayId.AsObject>,
+        rotationIntervalSeconds: number,
+    }
+}
+
+export class ContextRequest extends jspb.Message {
+    getContext(): ContextId;
+    setContext(value: ContextId): ContextRequest;
+
+    serializeBinary(): Uint8Array;
+    toObject(includeInstance?: boolean): ContextRequest.AsObject;
+    static toObject(includeInstance: boolean, msg: ContextRequest): ContextRequest.AsObject;
+    static extensions: {[key: number]: jspb.ExtensionFieldInfo<jspb.Message>};
+    static extensionsBinary: {[key: number]: jspb.ExtensionFieldBinaryInfo<jspb.Message>};
+    static serializeBinaryToWriter(message: ContextRequest, writer: jspb.BinaryWriter): void;
+    static deserializeBinary(bytes: Uint8Array): ContextRequest;
+    static deserializeBinaryFromReader(message: ContextRequest, reader: jspb.BinaryReader): ContextRequest;
+}
+
+export namespace ContextRequest {
+    export type AsObject = {
+        context: ContextId,
+    }
+}
+
+export class ContextStatus extends jspb.Message {
+    getContext(): ContextId;
+    setContext(value: ContextId): ContextStatus;
+
+    hasTunnelState(): boolean;
+    clearTunnelState(): void;
+    getTunnelState(): TunnelState | undefined;
+    setTunnelState(value?: TunnelState): ContextStatus;
+
+    hasUnavailableReason(): boolean;
+    clearUnavailableReason(): void;
+    getUnavailableReason(): string;
+    setUnavailableReason(value: string): ContextStatus;
+
+    getStatusCase(): ContextStatus.StatusCase;
+
+    serializeBinary(): Uint8Array;
+    toObject(includeInstance?: boolean): ContextStatus.AsObject;
+    static toObject(includeInstance: boolean, msg: ContextStatus): ContextStatus.AsObject;
+    static extensions: {[key: number]: jspb.ExtensionFieldInfo<jspb.Message>};
+    static extensionsBinary: {[key: number]: jspb.ExtensionFieldBinaryInfo<jspb.Message>};
+    static serializeBinaryToWriter(message: ContextStatus, writer: jspb.BinaryWriter): void;
+    static deserializeBinary(bytes: Uint8Array): ContextStatus;
+    static deserializeBinaryFromReader(message: ContextStatus, reader: jspb.BinaryReader): ContextStatus;
+}
+
+export namespace ContextStatus {
+    export type AsObject = {
+        context: ContextId,
+        tunnelState?: TunnelState.AsObject,
+        unavailableReason: string,
+    }
+
+    export enum StatusCase {
+        STATUS_NOT_SET = 0,
+        TUNNEL_STATE = 2,
+        UNAVAILABLE_REASON = 3,
+    }
+
+}
+
 export class TunnelState extends jspb.Message { 
 
     hasDisconnected(): boolean;
@@ -3530,6 +3645,12 @@ export enum AfterDisconnect {
     NOTHING = 0,
     BLOCK = 1,
     RECONNECT = 2,
+}
+
+export enum ContextId {
+    CONTEXT_ID_UNSPECIFIED = 0,
+    CONTEXT_ID_STANDARD = 1,
+    CONTEXT_ID_SELECTIVE = 2,
 }
 
 export enum FeatureIndicator {

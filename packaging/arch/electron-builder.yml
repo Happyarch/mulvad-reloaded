@@ -1,0 +1,13 @@
+appId: net.mullvad.vpn.reloaded
+productName: Mullvad VPN Reloaded
+files:
+  - package.json
+  - changes.txt
+  - build/
+  - node_modules/
+  - "!node_modules/grpc-tools"
+  - "!node_modules/@types"
+  - "!node_modules/@rollup"
+asar: true
+linux:
+  target: dir

@@ -19,7 +19,7 @@ import {
 import { WebContentsConsoleInput } from './logging';
 import { isMacOs11OrNewer, isMacOs27OrNewer } from './platform-version';
 import { resolveBin } from './proc';
-import { createTray } from './tray';
+import { createTray, ShieldColor, shieldIcon } from './tray';
 import TrayIconController, { TrayIconType } from './tray-icon-controller';
 import WindowController, { WindowControllerDelegate } from './window-controller';
 
@@ -44,6 +44,8 @@ export default class UserInterface implements WindowControllerDelegate {
 
   private tray: Tray;
   private trayIconController?: TrayIconController;
+
+  private standardTrayStateKnown = false;
 
   // True while file pickers are displayed which is used to decide if the Browser window should be
   // hidden when losing focus.
@@ -146,6 +148,10 @@ export default class UserInterface implements WindowControllerDelegate {
   }
 
   public createTrayIconController(tunnelState: TunnelState, monochromaticIcon: boolean) {
+    if (process.platform === 'linux') {
+      this.updateTrayIcon(tunnelState);
+      return;
+    }
     const iconType = this.trayIconType(tunnelState);
     this.trayIconController = new TrayIconController(this.tray, iconType, monochromaticIcon, false);
   }
@@ -249,7 +255,20 @@ export default class UserInterface implements WindowControllerDelegate {
     this.trayIconController?.showNotificationIcon(value, reason);
   public setWindowIcon = (icon: string) => this.windowController.window?.setIcon(icon);
 
+  public setStandardTrayStateKnown(known: boolean) {
+    this.standardTrayStateKnown = known;
+  }
+
   public updateTrayIcon(tunnelState: TunnelState) {
+    if (process.platform === 'linux') {
+      let standard: ShieldColor = 'yellow';
+      if (this.daemonRpc.isConnected && this.standardTrayStateKnown) {
+        if (tunnelState.state === 'connected') standard = 'green';
+        if (tunnelState.state === 'disconnected' && !tunnelState.lockedDown) standard = 'red';
+      }
+      this.tray.setImage(shieldIcon(standard, 'yellow'));
+      return;
+    }
     const type = this.trayIconType(tunnelState);
     this.trayIconController?.animateToIcon(type);
   }
@@ -409,8 +428,29 @@ export default class UserInterface implements WindowControllerDelegate {
   }
 
   private setTrayTooltip(tunnelState: TunnelState) {
-    const tooltip = this.createTooltipText(this.daemonRpc.isConnected, tunnelState);
-    this.tray?.setToolTip(tooltip);
+    const connected = this.daemonRpc.isConnected;
+    if (process.platform === 'linux') {
+      this.tray.setToolTip(
+        `${this.standardTrayLabel(connected, tunnelState)}\n${this.selectiveTrayLabel()}`,
+      );
+    } else {
+      this.tray.setToolTip(this.createTooltipText(connected, tunnelState));
+    }
+  }
+
+  private standardTrayLabel(connected: boolean, tunnelState: TunnelState) {
+    let status = messages.gettext('Status unavailable');
+    if (connected && this.standardTrayStateKnown) {
+      status =
+        tunnelState.state === 'error'
+          ? messages.gettext('Connection error')
+          : this.createTooltipText(connected, tunnelState);
+    }
+    return sprintf(messages.gettext('Standard: %(status)s'), { status });
+  }
+
+  private selectiveTrayLabel() {
+    return messages.gettext('Selective: status unavailable');
   }
 
   private addContextMenu() {
@@ -703,6 +743,7 @@ export default class UserInterface implements WindowControllerDelegate {
     loggedIn: boolean,
     tunnelState: TunnelState,
   ) {
+    const linux = process.platform === 'linux';
     const template: Electron.MenuItemConstructorOptions[] = [
       {
         label: sprintf(messages.pgettext('tray-icon-context-menu', 'Open %(mullvadVpn)s'), {
@@ -711,6 +752,9 @@ export default class UserInterface implements WindowControllerDelegate {
         click: () => this.windowController.show(),
       },
       { type: 'separator' },
+      ...(linux
+        ? [{ label: this.standardTrayLabel(connectedToDaemon, tunnelState), enabled: false }]
+        : []),
       {
         id: 'connect',
         label: messages.gettext('Connect'),
@@ -730,13 +774,22 @@ export default class UserInterface implements WindowControllerDelegate {
         click: () => this.delegate.disconnectTunnel('tray-disconnect'),
       },
       { type: 'separator' },
+      ...(linux
+        ? [{ label: this.selectiveTrayLabel(), enabled: false }, { type: 'separator' as const }]
+        : []),
       {
-        id: 'disconnect',
+        id: 'quit',
         label:
-          tunnelState.state === 'disconnected'
+          linux || tunnelState.state === 'disconnected'
             ? messages.gettext('Quit')
             : this.escapeContextMenuLabel(messages.gettext('Disconnect & quit')),
-        click: () => this.delegate.disconnectAndQuit('tray-disconnect-quit'),
+        click: () => {
+          if (linux) {
+            app.quit();
+          } else {
+            this.delegate.disconnectAndQuit('tray-disconnect-quit');
+          }
+        },
       },
     ];
 

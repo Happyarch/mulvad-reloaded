@@ -16,6 +16,11 @@ interface IManagementServiceService extends grpc.ServiceDefinition<grpc.UntypedS
     disconnectTunnel: IManagementServiceService_IDisconnectTunnel;
     reconnectTunnel: IManagementServiceService_IReconnectTunnel;
     getTunnelState: IManagementServiceService_IGetTunnelState;
+    getContextStatus: IManagementServiceService_IGetContextStatus;
+    getSelectiveSettings: IManagementServiceService_IGetSelectiveSettings;
+    addSelectivePreferredRelay: IManagementServiceService_IAddSelectivePreferredRelay;
+    removeSelectivePreferredRelay: IManagementServiceService_IRemoveSelectivePreferredRelay;
+    setSelectiveRotationInterval: IManagementServiceService_ISetSelectiveRotationInterval;
     eventsListen: IManagementServiceService_IEventsListen;
     prepareRestart: IManagementServiceService_IPrepareRestart;
     prepareRestartV2: IManagementServiceService_IPrepareRestartV2;
@@ -144,6 +149,51 @@ interface IManagementServiceService_IGetTunnelState extends grpc.MethodDefinitio
     requestDeserialize: grpc.deserialize<google_protobuf_empty_pb.Empty>;
     responseSerialize: grpc.serialize<management_interface_pb.TunnelState>;
     responseDeserialize: grpc.deserialize<management_interface_pb.TunnelState>;
+}
+interface IManagementServiceService_IGetContextStatus extends grpc.MethodDefinition<management_interface_pb.ContextRequest, management_interface_pb.ContextStatus> {
+    path: "/mullvad_daemon.management_interface.ManagementService/GetContextStatus";
+    requestStream: false;
+    responseStream: false;
+    requestSerialize: grpc.serialize<management_interface_pb.ContextRequest>;
+    requestDeserialize: grpc.deserialize<management_interface_pb.ContextRequest>;
+    responseSerialize: grpc.serialize<management_interface_pb.ContextStatus>;
+    responseDeserialize: grpc.deserialize<management_interface_pb.ContextStatus>;
+}
+interface IManagementServiceService_IGetSelectiveSettings extends grpc.MethodDefinition<google_protobuf_empty_pb.Empty, management_interface_pb.SelectiveSettings> {
+    path: "/mullvad_daemon.management_interface.ManagementService/GetSelectiveSettings";
+    requestStream: false;
+    responseStream: false;
+    requestSerialize: grpc.serialize<google_protobuf_empty_pb.Empty>;
+    requestDeserialize: grpc.deserialize<google_protobuf_empty_pb.Empty>;
+    responseSerialize: grpc.serialize<management_interface_pb.SelectiveSettings>;
+    responseDeserialize: grpc.deserialize<management_interface_pb.SelectiveSettings>;
+}
+interface IManagementServiceService_IAddSelectivePreferredRelay extends grpc.MethodDefinition<management_interface_pb.SelectiveRelayId, google_protobuf_empty_pb.Empty> {
+    path: "/mullvad_daemon.management_interface.ManagementService/AddSelectivePreferredRelay";
+    requestStream: false;
+    responseStream: false;
+    requestSerialize: grpc.serialize<management_interface_pb.SelectiveRelayId>;
+    requestDeserialize: grpc.deserialize<management_interface_pb.SelectiveRelayId>;
+    responseSerialize: grpc.serialize<google_protobuf_empty_pb.Empty>;
+    responseDeserialize: grpc.deserialize<google_protobuf_empty_pb.Empty>;
+}
+interface IManagementServiceService_IRemoveSelectivePreferredRelay extends grpc.MethodDefinition<management_interface_pb.SelectiveRelayId, google_protobuf_empty_pb.Empty> {
+    path: "/mullvad_daemon.management_interface.ManagementService/RemoveSelectivePreferredRelay";
+    requestStream: false;
+    responseStream: false;
+    requestSerialize: grpc.serialize<management_interface_pb.SelectiveRelayId>;
+    requestDeserialize: grpc.deserialize<management_interface_pb.SelectiveRelayId>;
+    responseSerialize: grpc.serialize<google_protobuf_empty_pb.Empty>;
+    responseDeserialize: grpc.deserialize<google_protobuf_empty_pb.Empty>;
+}
+interface IManagementServiceService_ISetSelectiveRotationInterval extends grpc.MethodDefinition<google_protobuf_wrappers_pb.UInt64Value, google_protobuf_empty_pb.Empty> {
+    path: "/mullvad_daemon.management_interface.ManagementService/SetSelectiveRotationInterval";
+    requestStream: false;
+    responseStream: false;
+    requestSerialize: grpc.serialize<google_protobuf_wrappers_pb.UInt64Value>;
+    requestDeserialize: grpc.deserialize<google_protobuf_wrappers_pb.UInt64Value>;
+    responseSerialize: grpc.serialize<google_protobuf_empty_pb.Empty>;
+    responseDeserialize: grpc.deserialize<google_protobuf_empty_pb.Empty>;
 }
 interface IManagementServiceService_IEventsListen extends grpc.MethodDefinition<google_protobuf_empty_pb.Empty, management_interface_pb.DaemonEvent> {
     path: "/mullvad_daemon.management_interface.ManagementService/EventsListen";
@@ -972,6 +1022,11 @@ export interface IManagementServiceServer extends grpc.UntypedServiceImplementat
     disconnectTunnel: grpc.handleUnaryCall<google_protobuf_wrappers_pb.StringValue, google_protobuf_wrappers_pb.BoolValue>;
     reconnectTunnel: grpc.handleUnaryCall<google_protobuf_empty_pb.Empty, google_protobuf_wrappers_pb.BoolValue>;
     getTunnelState: grpc.handleUnaryCall<google_protobuf_empty_pb.Empty, management_interface_pb.TunnelState>;
+    getContextStatus: grpc.handleUnaryCall<management_interface_pb.ContextRequest, management_interface_pb.ContextStatus>;
+    getSelectiveSettings: grpc.handleUnaryCall<google_protobuf_empty_pb.Empty, management_interface_pb.SelectiveSettings>;
+    addSelectivePreferredRelay: grpc.handleUnaryCall<management_interface_pb.SelectiveRelayId, google_protobuf_empty_pb.Empty>;
+    removeSelectivePreferredRelay: grpc.handleUnaryCall<management_interface_pb.SelectiveRelayId, google_protobuf_empty_pb.Empty>;
+    setSelectiveRotationInterval: grpc.handleUnaryCall<google_protobuf_wrappers_pb.UInt64Value, google_protobuf_empty_pb.Empty>;
     eventsListen: grpc.handleServerStreamingCall<google_protobuf_empty_pb.Empty, management_interface_pb.DaemonEvent>;
     prepareRestart: grpc.handleUnaryCall<google_protobuf_empty_pb.Empty, google_protobuf_empty_pb.Empty>;
     prepareRestartV2: grpc.handleUnaryCall<google_protobuf_wrappers_pb.BoolValue, google_protobuf_empty_pb.Empty>;
@@ -1078,6 +1133,21 @@ export interface IManagementServiceClient {
     getTunnelState(request: google_protobuf_empty_pb.Empty, callback: (error: grpc.ServiceError | null, response: management_interface_pb.TunnelState) => void): grpc.ClientUnaryCall;
     getTunnelState(request: google_protobuf_empty_pb.Empty, metadata: grpc.Metadata, callback: (error: grpc.ServiceError | null, response: management_interface_pb.TunnelState) => void): grpc.ClientUnaryCall;
     getTunnelState(request: google_protobuf_empty_pb.Empty, metadata: grpc.Metadata, options: Partial<grpc.CallOptions>, callback: (error: grpc.ServiceError | null, response: management_interface_pb.TunnelState) => void): grpc.ClientUnaryCall;
+    getContextStatus(request: management_interface_pb.ContextRequest, callback: (error: grpc.ServiceError | null, response: management_interface_pb.ContextStatus) => void): grpc.ClientUnaryCall;
+    getContextStatus(request: management_interface_pb.ContextRequest, metadata: grpc.Metadata, callback: (error: grpc.ServiceError | null, response: management_interface_pb.ContextStatus) => void): grpc.ClientUnaryCall;
+    getContextStatus(request: management_interface_pb.ContextRequest, metadata: grpc.Metadata, options: Partial<grpc.CallOptions>, callback: (error: grpc.ServiceError | null, response: management_interface_pb.ContextStatus) => void): grpc.ClientUnaryCall;
+    getSelectiveSettings(request: google_protobuf_empty_pb.Empty, callback: (error: grpc.ServiceError | null, response: management_interface_pb.SelectiveSettings) => void): grpc.ClientUnaryCall;
+    getSelectiveSettings(request: google_protobuf_empty_pb.Empty, metadata: grpc.Metadata, callback: (error: grpc.ServiceError | null, response: management_interface_pb.SelectiveSettings) => void): grpc.ClientUnaryCall;
+    getSelectiveSettings(request: google_protobuf_empty_pb.Empty, metadata: grpc.Metadata, options: Partial<grpc.CallOptions>, callback: (error: grpc.ServiceError | null, response: management_interface_pb.SelectiveSettings) => void): grpc.ClientUnaryCall;
+    addSelectivePreferredRelay(request: management_interface_pb.SelectiveRelayId, callback: (error: grpc.ServiceError | null, response: google_protobuf_empty_pb.Empty) => void): grpc.ClientUnaryCall;
+    addSelectivePreferredRelay(request: management_interface_pb.SelectiveRelayId, metadata: grpc.Metadata, callback: (error: grpc.ServiceError | null, response: google_protobuf_empty_pb.Empty) => void): grpc.ClientUnaryCall;
+    addSelectivePreferredRelay(request: management_interface_pb.SelectiveRelayId, metadata: grpc.Metadata, options: Partial<grpc.CallOptions>, callback: (error: grpc.ServiceError | null, response: google_protobuf_empty_pb.Empty) => void): grpc.ClientUnaryCall;
+    removeSelectivePreferredRelay(request: management_interface_pb.SelectiveRelayId, callback: (error: grpc.ServiceError | null, response: google_protobuf_empty_pb.Empty) => void): grpc.ClientUnaryCall;
+    removeSelectivePreferredRelay(request: management_interface_pb.SelectiveRelayId, metadata: grpc.Metadata, callback: (error: grpc.ServiceError | null, response: google_protobuf_empty_pb.Empty) => void): grpc.ClientUnaryCall;
+    removeSelectivePreferredRelay(request: management_interface_pb.SelectiveRelayId, metadata: grpc.Metadata, options: Partial<grpc.CallOptions>, callback: (error: grpc.ServiceError | null, response: google_protobuf_empty_pb.Empty) => void): grpc.ClientUnaryCall;
+    setSelectiveRotationInterval(request: google_protobuf_wrappers_pb.UInt64Value, callback: (error: grpc.ServiceError | null, response: google_protobuf_empty_pb.Empty) => void): grpc.ClientUnaryCall;
+    setSelectiveRotationInterval(request: google_protobuf_wrappers_pb.UInt64Value, metadata: grpc.Metadata, callback: (error: grpc.ServiceError | null, response: google_protobuf_empty_pb.Empty) => void): grpc.ClientUnaryCall;
+    setSelectiveRotationInterval(request: google_protobuf_wrappers_pb.UInt64Value, metadata: grpc.Metadata, options: Partial<grpc.CallOptions>, callback: (error: grpc.ServiceError | null, response: google_protobuf_empty_pb.Empty) => void): grpc.ClientUnaryCall;
     eventsListen(request: google_protobuf_empty_pb.Empty, options?: Partial<grpc.CallOptions>): grpc.ClientReadableStream<management_interface_pb.DaemonEvent>;
     eventsListen(request: google_protobuf_empty_pb.Empty, metadata?: grpc.Metadata, options?: Partial<grpc.CallOptions>): grpc.ClientReadableStream<management_interface_pb.DaemonEvent>;
     prepareRestart(request: google_protobuf_empty_pb.Empty, callback: (error: grpc.ServiceError | null, response: google_protobuf_empty_pb.Empty) => void): grpc.ClientUnaryCall;
@@ -1363,6 +1433,21 @@ export class ManagementServiceClient extends grpc.Client implements IManagementS
     public getTunnelState(request: google_protobuf_empty_pb.Empty, callback: (error: grpc.ServiceError | null, response: management_interface_pb.TunnelState) => void): grpc.ClientUnaryCall;
     public getTunnelState(request: google_protobuf_empty_pb.Empty, metadata: grpc.Metadata, callback: (error: grpc.ServiceError | null, response: management_interface_pb.TunnelState) => void): grpc.ClientUnaryCall;
     public getTunnelState(request: google_protobuf_empty_pb.Empty, metadata: grpc.Metadata, options: Partial<grpc.CallOptions>, callback: (error: grpc.ServiceError | null, response: management_interface_pb.TunnelState) => void): grpc.ClientUnaryCall;
+    public getContextStatus(request: management_interface_pb.ContextRequest, callback: (error: grpc.ServiceError | null, response: management_interface_pb.ContextStatus) => void): grpc.ClientUnaryCall;
+    public getContextStatus(request: management_interface_pb.ContextRequest, metadata: grpc.Metadata, callback: (error: grpc.ServiceError | null, response: management_interface_pb.ContextStatus) => void): grpc.ClientUnaryCall;
+    public getContextStatus(request: management_interface_pb.ContextRequest, metadata: grpc.Metadata, options: Partial<grpc.CallOptions>, callback: (error: grpc.ServiceError | null, response: management_interface_pb.ContextStatus) => void): grpc.ClientUnaryCall;
+    public getSelectiveSettings(request: google_protobuf_empty_pb.Empty, callback: (error: grpc.ServiceError | null, response: management_interface_pb.SelectiveSettings) => void): grpc.ClientUnaryCall;
+    public getSelectiveSettings(request: google_protobuf_empty_pb.Empty, metadata: grpc.Metadata, callback: (error: grpc.ServiceError | null, response: management_interface_pb.SelectiveSettings) => void): grpc.ClientUnaryCall;
+    public getSelectiveSettings(request: google_protobuf_empty_pb.Empty, metadata: grpc.Metadata, options: Partial<grpc.CallOptions>, callback: (error: grpc.ServiceError | null, response: management_interface_pb.SelectiveSettings) => void): grpc.ClientUnaryCall;
+    public addSelectivePreferredRelay(request: management_interface_pb.SelectiveRelayId, callback: (error: grpc.ServiceError | null, response: google_protobuf_empty_pb.Empty) => void): grpc.ClientUnaryCall;
+    public addSelectivePreferredRelay(request: management_interface_pb.SelectiveRelayId, metadata: grpc.Metadata, callback: (error: grpc.ServiceError | null, response: google_protobuf_empty_pb.Empty) => void): grpc.ClientUnaryCall;
+    public addSelectivePreferredRelay(request: management_interface_pb.SelectiveRelayId, metadata: grpc.Metadata, options: Partial<grpc.CallOptions>, callback: (error: grpc.ServiceError | null, response: google_protobuf_empty_pb.Empty) => void): grpc.ClientUnaryCall;
+    public removeSelectivePreferredRelay(request: management_interface_pb.SelectiveRelayId, callback: (error: grpc.ServiceError | null, response: google_protobuf_empty_pb.Empty) => void): grpc.ClientUnaryCall;
+    public removeSelectivePreferredRelay(request: management_interface_pb.SelectiveRelayId, metadata: grpc.Metadata, callback: (error: grpc.ServiceError | null, response: google_protobuf_empty_pb.Empty) => void): grpc.ClientUnaryCall;
+    public removeSelectivePreferredRelay(request: management_interface_pb.SelectiveRelayId, metadata: grpc.Metadata, options: Partial<grpc.CallOptions>, callback: (error: grpc.ServiceError | null, response: google_protobuf_empty_pb.Empty) => void): grpc.ClientUnaryCall;
+    public setSelectiveRotationInterval(request: google_protobuf_wrappers_pb.UInt64Value, callback: (error: grpc.ServiceError | null, response: google_protobuf_empty_pb.Empty) => void): grpc.ClientUnaryCall;
+    public setSelectiveRotationInterval(request: google_protobuf_wrappers_pb.UInt64Value, metadata: grpc.Metadata, callback: (error: grpc.ServiceError | null, response: google_protobuf_empty_pb.Empty) => void): grpc.ClientUnaryCall;
+    public setSelectiveRotationInterval(request: google_protobuf_wrappers_pb.UInt64Value, metadata: grpc.Metadata, options: Partial<grpc.CallOptions>, callback: (error: grpc.ServiceError | null, response: google_protobuf_empty_pb.Empty) => void): grpc.ClientUnaryCall;
     public eventsListen(request: google_protobuf_empty_pb.Empty, options?: Partial<grpc.CallOptions>): grpc.ClientReadableStream<management_interface_pb.DaemonEvent>;
     public eventsListen(request: google_protobuf_empty_pb.Empty, metadata?: grpc.Metadata, options?: Partial<grpc.CallOptions>): grpc.ClientReadableStream<management_interface_pb.DaemonEvent>;
     public prepareRestart(request: google_protobuf_empty_pb.Empty, callback: (error: grpc.ServiceError | null, response: google_protobuf_empty_pb.Empty) => void): grpc.ClientUnaryCall;

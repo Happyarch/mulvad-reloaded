@@ -120,6 +120,45 @@ impl MullvadProxyClient {
         TunnelState::try_from(state).map_err(Error::InvalidResponse)
     }
 
+    /// Obtain an authoritative snapshot for a context.
+    pub async fn get_context_status(
+        &mut self,
+        context: types::ContextId,
+    ) -> Result<types::ContextStatus> {
+        Ok(self
+            .0
+            .get_context_status(types::ContextRequest {
+                context: context as i32,
+            })
+            .await?
+            .into_inner())
+    }
+
+    pub async fn get_selective_settings(&mut self) -> Result<types::SelectiveSettings> {
+        Ok(self.0.get_selective_settings(()).await?.into_inner())
+    }
+
+    pub async fn add_selective_preferred_relay(
+        &mut self,
+        relay: types::SelectiveRelayId,
+    ) -> Result<()> {
+        self.0.add_selective_preferred_relay(relay).await?;
+        Ok(())
+    }
+
+    pub async fn remove_selective_preferred_relay(
+        &mut self,
+        relay: types::SelectiveRelayId,
+    ) -> Result<()> {
+        self.0.remove_selective_preferred_relay(relay).await?;
+        Ok(())
+    }
+
+    pub async fn set_selective_rotation_interval(&mut self, seconds: u64) -> Result<()> {
+        self.0.set_selective_rotation_interval(seconds).await?;
+        Ok(())
+    }
+
     pub async fn events_listen<'a>(
         &mut self,
     ) -> Result<impl Stream<Item = Result<DaemonEvent>> + 'a> {

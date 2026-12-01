@@ -13,6 +13,12 @@ service ManagementService {
   rpc DisconnectTunnel(google.protobuf.StringValue) returns (google.protobuf.BoolValue) {}
   rpc ReconnectTunnel(google.protobuf.Empty) returns (google.protobuf.BoolValue) {}
   rpc GetTunnelState(google.protobuf.Empty) returns (TunnelState) {}
+  // Context-aware status. Existing tunnel RPCs continue to address Standard.
+  rpc GetContextStatus(ContextRequest) returns (ContextStatus) {}
+  rpc GetSelectiveSettings(google.protobuf.Empty) returns (SelectiveSettings) {}
+  rpc AddSelectivePreferredRelay(SelectiveRelayId) returns (google.protobuf.Empty) {}
+  rpc RemoveSelectivePreferredRelay(SelectiveRelayId) returns (google.protobuf.Empty) {}
+  rpc SetSelectiveRotationInterval(google.protobuf.UInt64Value) returns (google.protobuf.Empty) {}
 
   // Control the daemon and receive events
   rpc EventsListen(google.protobuf.Empty) returns (stream DaemonEvent) {}
@@ -317,6 +323,37 @@ message ErrorState {
   InvalidDnsServersError invalid_dns_servers_error = 9;
   // Android only
   InvalidIpv6Config invalid_ipv6_config_error = 10;
+}
+
+enum ContextId {
+  CONTEXT_ID_UNSPECIFIED = 0;
+  CONTEXT_ID_STANDARD = 1;
+  CONTEXT_ID_SELECTIVE = 2;
+}
+
+message SelectiveRelayId {
+  string country_code = 1;
+  string city_code = 2;
+  string hostname = 3;
+}
+
+message SelectiveSettings {
+  uint32 schema_version = 1;
+  repeated SelectiveRelayId preferred_relays = 2;
+  uint64 rotation_interval_seconds = 3;
+}
+
+message ContextRequest {
+  ContextId context = 1;
+}
+
+message ContextStatus {
+  ContextId context = 1;
+  oneof status {
+    TunnelState tunnel_state = 2;
+    // The context cannot currently be used. This is not a claim of isolation.
+    string unavailable_reason = 3;
+  }
 }
 
 message TunnelState {

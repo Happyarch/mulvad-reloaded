@@ -108,6 +108,77 @@ impl ManagementService for ManagementServiceImpl {
         Ok(Response::new(types::TunnelState::from(state)))
     }
 
+    async fn get_context_status(
+        &self,
+        request: Request<types::ContextRequest>,
+    ) -> ServiceResult<types::ContextStatus> {
+        use types::{ContextId, context_status::Status as ContextStatus};
+
+        let context = ContextId::try_from(request.into_inner().context)
+            .map_err(|_| Status::invalid_argument("unknown VPN context"))?;
+        let status = match context {
+            ContextId::Standard => ContextStatus::TunnelState(
+                self.get_tunnel_state(Request::new(())).await?.into_inner(),
+            ),
+            ContextId::Selective => ContextStatus::UnavailableReason(
+                "Selective VPN is not available until its isolated networking is implemented"
+                    .into(),
+            ),
+            ContextId::Unspecified => {
+                return Err(Status::invalid_argument("VPN context is required"));
+            }
+        };
+        Ok(Response::new(types::ContextStatus {
+            context: context as i32,
+            status: Some(status),
+        }))
+    }
+
+    async fn get_selective_settings(
+        &self,
+        _: Request<()>,
+    ) -> ServiceResult<types::SelectiveSettings> {
+        let (tx, rx) = oneshot::channel();
+        self.send_command_to_daemon(DaemonCommand::GetSelectiveSettings(tx))?;
+        Ok(Response::new(self.wait_for_result(rx).await??.into()))
+    }
+
+    async fn add_selective_preferred_relay(
+        &self,
+        request: Request<types::SelectiveRelayId>,
+    ) -> ServiceResult<()> {
+        let (tx, rx) = oneshot::channel();
+        self.send_command_to_daemon(DaemonCommand::UpdateSelectiveSettings(
+            tx,
+            crate::selective_settings::Update::AddRelay(request.into_inner().into()),
+        ))?;
+        self.wait_for_result(rx).await??;
+        Ok(Response::new(()))
+    }
+
+    async fn remove_selective_preferred_relay(
+        &self,
+        request: Request<types::SelectiveRelayId>,
+    ) -> ServiceResult<()> {
+        let (tx, rx) = oneshot::channel();
+        self.send_command_to_daemon(DaemonCommand::UpdateSelectiveSettings(
+            tx,
+            crate::selective_settings::Update::RemoveRelay(request.into_inner().into()),
+        ))?;
+        self.wait_for_result(rx).await??;
+        Ok(Response::new(()))
+    }
+
+    async fn set_selective_rotation_interval(&self, request: Request<u64>) -> ServiceResult<()> {
+        let (tx, rx) = oneshot::channel();
+        self.send_command_to_daemon(DaemonCommand::UpdateSelectiveSettings(
+            tx,
+            crate::selective_settings::Update::SetRotationInterval(request.into_inner()),
+        ))?;
+        self.wait_for_result(rx).await??;
+        Ok(Response::new(()))
+    }
+
     // Control the daemon and receive events
     //
 

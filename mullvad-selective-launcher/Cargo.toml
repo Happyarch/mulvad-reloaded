@@ -1,0 +1,14 @@
+[package]
+name = "mullvad-selective-launcher"
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+description = "Managed application launcher for the selective VPN context"
+
+[dependencies]
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+
+[lints]
+workspace = true

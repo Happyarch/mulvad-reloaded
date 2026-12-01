@@ -97,6 +97,24 @@ pub async fn handle(cmd: Option<Status>, args: StatusArgs) -> Result<()> {
     Ok(())
 }
 
+pub async fn handle_selective(cmd: Option<Status>, args: StatusArgs) -> Result<()> {
+    use mullvad_management_interface::types::{ContextId, context_status::Status as ContextStatus};
+
+    if cmd.is_some() || args.verbose || args.debug || args.json {
+        anyhow::bail!("Selective status options are not available yet");
+    }
+    let mut rpc = MullvadProxyClient::new().await?;
+    let snapshot = rpc.get_context_status(ContextId::Selective).await?;
+    if snapshot.context != ContextId::Selective as i32 {
+        anyhow::bail!("Daemon returned the wrong VPN context");
+    }
+    match snapshot.status {
+        Some(ContextStatus::UnavailableReason(reason)) => println!("Selective: {reason}"),
+        _ => anyhow::bail!("Daemon returned an unsupported selective status"),
+    }
+    Ok(())
+}
+
 fn print_account_logged_out(state: &TunnelState, device: &DeviceState) {
     match state {
         TunnelState::Connecting { .. } | TunnelState::Connected { .. } | TunnelState::Error(_) => {
