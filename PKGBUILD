@@ -1,12 +1,12 @@
 # Adapted from Arch Linux's mullvad-vpn PKGBUILD by Carl Smedstad and contributors.
 pkgname=mullvad-reloaded
 pkgver=2026.6
-pkgrel=3
+pkgrel=4
 pkgdesc='Downstream Mullvad VPN client with Selective VPN controls'
 arch=('x86_64')
 url='https://github.com/Happyarch/mulvad-reloaded'
 license=('GPL-3.0-or-later')
-depends=('dbus' 'electron42' 'glibc' 'hicolor-icon-theme' 'libgcc' 'libmnl' 'libnftnl' 'systemd')
+depends=('dbus' 'electron42' 'glibc' 'hicolor-icon-theme' 'iproute2' 'libgcc' 'libmnl' 'libnftnl' 'systemd')
 makedepends=('git' 'npm' 'protobuf' 'rustup')
 optdepends=('libappindicator-gtk3: tray icon')
 provides=("mullvad-vpn=$pkgver" "mullvad-vpn-daemon=$pkgver")

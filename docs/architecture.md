@@ -293,8 +293,10 @@ See the [split tunneling documentation](split-tunneling.md).
 The downstream branch starts at Mullvad VPN desktop release `2026.6`,
 `c1d8b33dc849d90e639d85f24daf47b39e21956a`. The `upstream` remote points to
 the original repository. The specification is maintained at the repository root.
-The Selective context is visible in the client but unavailable for connections and launches.
-The network experiments run separately from the daemon.
+The daemon provisions `/run/netns/mullvad-reloaded-selective` and verifies it has
+no non-loopback interfaces or routes. The Selective context remains unavailable
+for connections and launches; the simulated tunnel experiments do not use this
+production namespace.
 
 On Linux, the desktop Selective tab and the CLI can save a preferred relay pool and
 rotation interval. The daemon stores these preferences separately from Standard in
@@ -321,13 +323,11 @@ mullvad --context selective relay rotation-interval set 86400
 | `mullvad-relay-selector`, `mullvad-daemon/src/tunnel.rs` | Shared relay inventory and existing feature compatibility checks | Intersect preferred membership with existing eligibility checks. Treat an empty intersection as a configuration error. Verify rotation with an independent tunnel-bound exit IP check. |
 | `mullvad-selective-launcher`, `dist-assets/linux` | Launcher validates application identity and routing flags. Upstream service files start a single daemon. | Authenticate launcher peer credentials, verify namespace identity after daemon restart, and enter isolation before exec. Wire the launcher and worker into single-daemon packaging after isolation and rollback tests. |
 
-Tailscale also needs a host policy change. Existing LAN rules match address prefixes,
-and the firewall evaluates DNS separately. A tailnet payload exception needs a verified
-Tailscale TUN interface and a valid effective route. Kernel route reconciliation must
-remove the exception on interface loss and reject default or ambiguous routes.
-Test Tailscale's own encrypted transport and DNS handling independently of payload
-rules. A generic CGNAT prefix or public transport exception would allow unintended
-traffic during lockdown.
+The existing local-network exception matches address prefixes. Its Tailscale addition
+is the fixed IPv4 range `100.64.0.0/10`; the Tailscale IPv6 ULA range is already
+covered by `fc00::/7`. No Tailscale interface discovery, client installation or route
+management is part of this change. The subnet exception is enabled only by Mullvad's
+existing Allow local network setting, which applies to Standard host traffic.
 
 ### Threat model and release gates
 

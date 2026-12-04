@@ -35,6 +35,10 @@ cleanup() {
 }
 trap cleanup EXIT
 start_daemon
+namespace=/run/netns/mullvad-reloaded-selective
+[[ -f "$namespace" ]]
+namespace_id=$(stat -Lc '%d:%i' "$namespace")
+grep -F 'Selective namespace baseline verified' /run/mullvad-test/daemon.log
 
 standard=$(mullvad status --json)
 [[ "$standard" == "$(mullvad --context standard status --json)" ]]
@@ -56,7 +60,14 @@ read -r -a relay_id <<< "$relay"
 "${selective[@]}" rotation-interval set 7200
 kill "$daemon"
 wait "$daemon"
+# An existing namespace must survive restart unchanged, including an unexpected
+# route. The daemon must reject the baseline instead of flushing or replacing it.
+ip -n mullvad-reloaded-selective route add blackhole 203.0.113.0/24
 start_daemon
+[[ "$(stat -Lc '%d:%i' "$namespace")" == "$namespace_id" ]]
+ip -n mullvad-reloaded-selective route show | grep -F 'blackhole 203.0.113.0/24'
+grep -F 'Selective namespace unavailable: namespace contains routes' /run/mullvad-test/daemon.log
+mullvad --context selective status | grep -F 'Selective VPN is not available'
 [[ "$("${selective[@]}" preferred list)" == "$relay" ]]
 [[ "$("${selective[@]}" rotation-interval get)" == 7200 ]]
 "${selective[@]}" preferred remove "${relay_id[@]}"

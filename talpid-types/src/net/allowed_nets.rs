@@ -2,14 +2,31 @@ use ipnetwork::{IpNetwork, Ipv4Network, Ipv6Network};
 use std::net::{Ipv4Addr, Ipv6Addr};
 
 /// When "allow local network" is enabled the app will allow traffic to and from these networks.
-pub const ALLOWED_LAN_NETS: [IpNetwork; 6] = [
+pub const ALLOWED_LAN_NETS: [IpNetwork; 7] = [
     v4(Ipv4Addr::new(10, 0, 0, 0), 8),
     v4(Ipv4Addr::new(172, 16, 0, 0), 12),
     v4(Ipv4Addr::new(192, 168, 0, 0), 16),
     v4(Ipv4Addr::new(169, 254, 0, 0), 16),
+    // Tailscale tailnet addresses use the shared carrier-grade NAT range.
+    v4(Ipv4Addr::new(100, 64, 0, 0), 10),
     v6(Ipv6Addr::new(0xfe80, 0, 0, 0, 0, 0, 0, 0), 10),
     v6(Ipv6Addr::new(0xfc00, 0, 0, 0, 0, 0, 0, 0), 7),
 ];
+
+#[cfg(test)]
+mod tests {
+    use super::ALLOWED_LAN_NETS;
+    use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
+
+    #[test]
+    fn tailscale_address_ranges_are_local_networks() {
+        let tailscale_ipv4 = IpAddr::V4(Ipv4Addr::new(100, 64, 0, 1));
+        let tailscale_ipv6 = IpAddr::V6("fd7a:115c:a1e0::1".parse::<Ipv6Addr>().unwrap());
+
+        assert!(ALLOWED_LAN_NETS.iter().any(|net| net.contains(tailscale_ipv4)));
+        assert!(ALLOWED_LAN_NETS.iter().any(|net| net.contains(tailscale_ipv6)));
+    }
+}
 
 /// When "allow local network" is enabled the app will allow traffic to these networks.
 pub const ALLOWED_LAN_MULTICAST_NETS: [IpNetwork; 8] = [

@@ -24,6 +24,8 @@ mod relay_selector;
 #[cfg(not(target_os = "android"))]
 pub mod rpc_uniqueness_check;
 pub mod runtime;
+#[cfg(target_os = "linux")]
+mod selective_namespace;
 pub mod selective_settings;
 pub mod settings;
 pub mod shutdown;
@@ -725,6 +727,13 @@ impl Daemon {
         config: DaemonConfig,
         daemon_command_channel: DaemonCommandChannel,
     ) -> Result<Self, Error> {
+        #[cfg(target_os = "linux")]
+        match tokio::task::spawn_blocking(selective_namespace::ensure).await {
+            Ok(Ok(())) => log::info!("Selective namespace baseline verified"),
+            Ok(Err(error)) => log::warn!("Selective namespace unavailable: {error:#}"),
+            Err(error) => log::warn!("Selective namespace verification failed: {error}"),
+        }
+
         #[cfg(target_os = "macos")]
         macos::bump_filehandle_limit();
 
