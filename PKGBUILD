@@ -1,7 +1,7 @@
 # Adapted from Arch Linux's mullvad-vpn PKGBUILD by Carl Smedstad and contributors.
 pkgname=mullvad-reloaded
 pkgver=2026.6
-pkgrel=1
+pkgrel=2
 pkgdesc='Downstream Mullvad VPN client with Selective VPN controls'
 arch=('x86_64')
 url='https://github.com/Happyarch/mulvad-reloaded'
@@ -19,6 +19,10 @@ b2sums=('SKIP')
 
 prepare() {
   cd "$srcdir/mullvadvpn-app"
+  # The UI embeds pkgver while mullvad-version adds a -dev hash for an
+  # untagged checkout. Tag this isolated build tree so the daemon reports the
+  # same version as the UI. This does not alter the user's checkout.
+  git tag --force "$pkgver" HEAD
   git submodule update --init dist-assets/binaries
   cargo fetch --locked --target "$(rustc --print host-tuple)"
   install -Dm644 packaging/arch/electron-builder.yml desktop/packages/mullvad-vpn/electron-builder.yml
