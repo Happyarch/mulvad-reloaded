@@ -1,11 +1,13 @@
 import { ChangeEvent, MouseEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import styled from 'styled-components';
 
+import { messages } from '../../../../shared/gettext';
 import {
   SelectiveRelay,
   SelectiveSettings as Settings,
 } from '../../../../shared/selective-settings';
 import { Button } from '../../../lib/components/button';
+import { colors } from '../../../lib/foundations';
 import { useSelector } from '../../../redux/store';
 
 const Container = styled.div`
@@ -14,20 +16,60 @@ const Container = styled.div`
   gap: 12px;
   padding-bottom: 24px;
 `;
+const Section = styled.section`
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 12px;
+  background: ${colors.darkerBlue10Alpha40};
+`;
+const Heading = styled.h2`
+  margin: 0;
+  font-size: 16px;
+  line-height: 22px;
+`;
+const Description = styled.p`
+  margin: 0;
+  color: ${colors.whiteAlpha60};
+  font-size: 13px;
+  line-height: 19px;
+`;
+const Label = styled.label`
+  font-size: 13px;
+  font-weight: 600;
+`;
 const Row = styled.div`
   display: flex;
   align-items: center;
   gap: 8px;
 `;
+const RelayName = styled.span`
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+`;
 const Field = styled.input`
+  min-width: 0;
   width: 100%;
   box-sizing: border-box;
-  padding: 8px;
+  padding: 10px;
+  border: 1px solid ${colors.whiteAlpha20};
+  border-radius: 6px;
+  background: ${colors.darkBlue};
+  color: ${colors.white};
+  font: inherit;
 `;
 const RelaySelect = styled.select`
   min-width: 0;
   width: 100%;
-  padding: 8px;
+  padding: 10px;
+  border: 1px solid ${colors.whiteAlpha20};
+  border-radius: 6px;
+  background: ${colors.darkBlue};
+  color: ${colors.white};
+  font: inherit;
 `;
 
 const maxRotationInterval = 4_294_967_295;
@@ -121,7 +163,7 @@ export function SelectiveSettings() {
   const saveInterval = useCallback(() => {
     const seconds = Number(interval);
     if (!Number.isInteger(seconds) || seconds < 1 || seconds > maxRotationInterval) {
-      setError('Enter a whole number of seconds between 1 and 4,294,967,295.');
+      setError(messages.gettext('Enter a whole number of seconds between 1 and 4,294,967,295.'));
       return;
     }
     void update(() => window.ipc.daemon.setSelectiveRotationInterval(seconds), true);
@@ -129,56 +171,71 @@ export function SelectiveSettings() {
 
   return (
     <Container>
-      <h2>Preferred relays</h2>
-      <p>These settings are saved for when Selective VPN becomes available.</p>
-      {settings?.preferredRelays.map((relay) => (
-        <Row key={relayKey(relay)}>
-          <span>{relay.hostname}</span>
-          <Button
-            width="fit"
-            disabled={busy}
-            aria-label={`Remove ${relay.hostname}`}
-            value={relayKey(relay)}
-            onClick={removeRelay}>
-            <Button.Text>Remove</Button.Text>
+      <Section>
+        <Heading>{messages.gettext('Preferred relays')}</Heading>
+        <Description>
+          {messages.gettext('Saved for later. These relays are not currently used.')}
+        </Description>
+        {settings && settings.preferredRelays.length === 0 && (
+          <Description>{messages.gettext('No preferred relays added.')}</Description>
+        )}
+        {settings?.preferredRelays.map((relay) => (
+          <Row key={relayKey(relay)}>
+            <RelayName>{relay.hostname}</RelayName>
+            <Button
+              width="fit"
+              disabled={busy}
+              aria-label={`Remove ${relay.hostname}`}
+              value={relayKey(relay)}
+              onClick={removeRelay}>
+              <Button.Text>Remove</Button.Text>
+            </Button>
+          </Row>
+        ))}
+        <Label htmlFor="selective-relay">{messages.gettext('Add a relay')}</Label>
+        <Row>
+          <RelaySelect
+            id="selective-relay"
+            disabled={busy || !settings}
+            value={selection}
+            onChange={changeSelection}>
+            <option value="">{messages.gettext('Select a relay')}</option>
+            {relays.map((relay) => (
+              <option key={relayKey(relay)} value={relayKey(relay)}>
+                {relay.label}
+              </option>
+            ))}
+          </RelaySelect>
+          <Button width="fit" disabled={busy || !settings || !selection} onClick={addRelay}>
+            <Button.Text>{messages.gettext('Add')}</Button.Text>
           </Button>
         </Row>
-      ))}
-      <label htmlFor="selective-relay">Add a relay</label>
-      <Row>
-        <RelaySelect
-          id="selective-relay"
-          disabled={busy || !settings}
-          value={selection}
-          onChange={changeSelection}>
-          <option value="">Select a relay</option>
-          {relays.map((relay) => (
-            <option key={relayKey(relay)} value={relayKey(relay)}>
-              {relay.label}
-            </option>
-          ))}
-        </RelaySelect>
-        <Button width="fit" disabled={busy || !settings || !selection} onClick={addRelay}>
-          <Button.Text>Add</Button.Text>
-        </Button>
-      </Row>
-      <label htmlFor="selective-rotation">Rotation interval in seconds</label>
-      <Row>
-        <Field
-          id="selective-rotation"
-          type="number"
-          min="1"
-          max={maxRotationInterval}
-          step="1"
-          disabled={busy || !settings}
-          value={interval}
-          onChange={changeInterval}
-        />
-        <Button width="fit" disabled={busy || !settings} onClick={saveInterval}>
-          <Button.Text>Save</Button.Text>
-        </Button>
-      </Row>
-      {error && <p role="alert">{error}</p>}
+      </Section>
+      <Section>
+        <Heading>{messages.gettext('Rotation')}</Heading>
+        <Description>
+          {messages.gettext('Saved for later. Rotation is not active in this build.')}
+        </Description>
+        <Label htmlFor="selective-rotation">
+          {messages.gettext('Rotation interval in seconds')}
+        </Label>
+        <Row>
+          <Field
+            id="selective-rotation"
+            type="number"
+            min="1"
+            max={maxRotationInterval}
+            step="1"
+            disabled={busy || !settings}
+            value={interval}
+            onChange={changeInterval}
+          />
+          <Button width="fit" disabled={busy || !settings} onClick={saveInterval}>
+            <Button.Text>{messages.gettext('Save')}</Button.Text>
+          </Button>
+        </Row>
+      </Section>
+      {error && <Description role="alert">{error}</Description>}
     </Container>
   );
 }

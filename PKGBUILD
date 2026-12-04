@@ -1,7 +1,7 @@
 # Adapted from Arch Linux's mullvad-vpn PKGBUILD by Carl Smedstad and contributors.
 pkgname=mullvad-reloaded
 pkgver=2026.6
-pkgrel=2
+pkgrel=3
 pkgdesc='Downstream Mullvad VPN client with Selective VPN controls'
 arch=('x86_64')
 url='https://github.com/Happyarch/mulvad-reloaded'

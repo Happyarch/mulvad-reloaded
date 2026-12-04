@@ -5,6 +5,7 @@ import { messages } from '../../../../shared/gettext';
 import { Spinner } from '../../../lib/components';
 import { FlexColumn } from '../../../lib/components/flex-column';
 import { View } from '../../../lib/components/view';
+import { colors } from '../../../lib/foundations';
 import { useSelector } from '../../../redux/store';
 import { isPlatform } from '../../../utils';
 import { AppMainHeader } from '../../app-main-header';
@@ -66,9 +67,40 @@ const ContextTab = styled.button<{ $selected: boolean }>`
 `;
 
 const SelectiveStatus = styled.div`
-  padding: 24px;
-  color: white;
+  flex: 1;
+  min-height: 0;
+  padding: 16px;
+  color: ${colors.white};
   overflow-y: auto;
+`;
+
+const SelectiveHeading = styled.h1`
+  margin: 0 0 12px;
+  font-size: 22px;
+  line-height: 28px;
+`;
+
+const SelectiveNotice = styled.div`
+  padding: 16px;
+  margin-bottom: 20px;
+  border-radius: 12px;
+  background: ${colors.darkerBlue10Alpha40};
+`;
+
+const NoticeTitle = styled.div`
+  font-weight: 600;
+  margin-bottom: 6px;
+`;
+
+const NoticeText = styled.p`
+  margin: 0;
+  color: ${colors.whiteAlpha60};
+  font-size: 13px;
+  line-height: 19px;
+
+  & + & {
+    margin-top: 8px;
+  }
 `;
 
 export function MainView() {
@@ -164,10 +196,20 @@ export function MainView() {
           role="tabpanel"
           aria-labelledby="selective-context-tab"
           tabIndex={0}>
-          <h1>{messages.gettext('Selective VPN')}</h1>
-          <p aria-live="polite">
-            {(connectedToDaemon && selectiveReason) || messages.gettext('Status unavailable')}
-          </p>
+          <SelectiveHeading>{messages.gettext('Selective VPN')}</SelectiveHeading>
+          <SelectiveNotice aria-live="polite">
+            <NoticeTitle>
+              {connectedToDaemon && selectiveReason
+                ? messages.gettext('Unavailable in this build')
+                : messages.gettext('Status unavailable')}
+            </NoticeTitle>
+            <NoticeText>
+              {(connectedToDaemon && selectiveReason) ||
+                (connectedToDaemon
+                  ? messages.gettext('Could not retrieve Selective VPN status.')
+                  : messages.gettext('Connect to the daemon to check Selective VPN status.'))}
+            </NoticeText>
+          </SelectiveNotice>
           {connectedToDaemon && <SelectiveSettings />}
         </SelectiveStatus>
       ) : (
